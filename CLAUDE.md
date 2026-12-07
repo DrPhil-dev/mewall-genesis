@@ -13,7 +13,7 @@ feature work. Forward roadmap is intentionally undefined for now — work so
 far has been reactive (test, screenshot, fix), and the plan is to gather real
 feedback before deciding what's next.
 
-**Known issues to revisit next session (not yet investigated):**
+**Open known issues (flagged 2026-08-22, not yet investigated):**
 - Potential issues with the PDF (Life Book) printer/export path.
 - Potential issues with page numbers appearing within edit mode.
 
@@ -21,7 +21,7 @@ feedback before deciding what's next.
 - `mewall-genesis` (this repo) and `mewall-genesis2` each received a large,
   matching "Upgrade" commit within a minute of each other (2026-08-22,
   ~16:48–16:49) — a ~786-line diff across `app.js`/`index.html`/`style.css`,
-  consistent with the "full always-editable rebuild" described below. This
+  the always-editable rebuild (see "Design decisions to preserve"). This
   was the finished output of a prior Claude (web/desktop chat) session,
   downloaded and committed via GitHub Desktop.
 - `mewall-genesisbob`'s `app.js` was independently diffed against
@@ -125,85 +125,28 @@ If a future change touches `openYear`/`openChapter`, or the heading area,
 check both sides of this table before assuming the repos should end up
 identical.
 
-## Development history
+## Design decisions to preserve
 
-### Early build (before the rebuild session)
-A substantial UI and architectural overhaul had already landed in all repos
-before the most recent working session, including: permanently editable
-memories were first introduced (removing a separate edit/read mode), a
-floating left/right column layout replacing fixed top/bottom bars, a
-per-memory editor architecture (`createMemoryEditor` factory instead of one
-shared editor instance), generalised voice-to-text across Notes/Foreword/
-Afterword, grouped photo controls, and a JavaScript-measured solution for
-positioning the floating left column correctly across very different screen
-sizes (a laptop, a large broadcast display, a 4:3 monitor, a tall portrait
-screen, and others) after multiple CSS-only attempts failed.
+- Every memory is always editable: no edit/read mode, no pencil step. A
+  single shared editor once made the pencil jump to the wrong memory;
+  per-memory editors (see below) removed that cause.
+- Autosave, no Keep/Cancel; new memories stay drafts until they have
+  content (see the editor-pattern section).
+- Both floating columns are always visible on a story page. Record Memory
+  is deliberately larger than the other buttons — it's the primary way in.
+- Delete is a small icon in the memory card's top-right corner, not a
+  full-width row (that cost space on small screens, once per memory).
+- Heading has no "Memories:" prefix. This repo keeps "– Age X" because it's
+  distinct information; the chapter repos blank the subtitle.
 
-### The full always-editable rebuild (landed 2026-08-22, see holding-point note above)
-Starting from a version that still had a separate boxed "editor" panel and a
-pencil-to-edit step, the following was rebuilt from scratch, chapter repo
-first, then ported across to the year repo:
-
-1. **Removed the edit/read distinction entirely.** Every memory now has its
-   own permanently-live TipTap editor instance (`createMemoryEditor`), not
-   one shared editor swapped between memories. Click into any memory,
-   anywhere, and start typing — no pencil icon, no "Edit this memory"
-   button. This also fixed a real bug: the old pencil button would jump to
-   the wrong memory and reopen everything, because of how the single shared
-   editor tracked "which memory is being edited." Removing the shared-editor
-   model removed the bug's entire cause, not just its symptom.
-2. **Autosave replaced the explicit Keep/Cancel step.** Each memory
-   debounces changes (600ms after typing stops) and saves automatically,
-   with a brief "· Saved" flash. A brand-new memory is held as an
-   uncommitted **draft** (not yet in `memories[selectedYear]`) until it
-   actually has content, so an abandoned blank entry never gets saved or
-   clutters the list.
-3. **Floating columns rebuilt.** Left column: Home Wall + start-a-new-
-   memory, stacked square buttons, always visible while on a story page.
-   Right column: formatting, photo tools, Record Memory (deliberately
-   bigger than the rest, since it's the primary way in), and jump-to-top/
-   bottom — also always visible now, not tied to an "editing" state, since
-   editing is the permanent state of every memory.
-4. **Delete moved off its own line.** Previously a full-width row above
-   every memory (costly on a small screen, repeated once per memory). Now a
-   small, quiet icon in the memory card's own top-right corner, matching
-   the treatment already used for the wall's brick tools.
-5. **A genuine, hard-won bug fix on photo sizing.** Selecting a photo then
-   clicking Small/Medium/Large used to require a double-click, every time.
-   Root cause: the code that resets "which photo is selected" was firing on
-   *every* editor focus event, including the internal refocus that happens
-   when a toolbar button hands focus back to the editor after being
-   clicked — wiping out the very selection the button was about to use. Fix:
-   only clear the tracked photo position when focus moves to a genuinely
-   *different* memory's editor, not on every refocus of the same one.
-6. **Left-column position, several rounds of iteration.** Went through
-   guessed-pixel attempts (top/left values nudged back and forth across
-   several rounds of feedback), a wrong turn into anchoring it to the card's
-   own corner via `position: absolute` (rejected — it must stay
-   `position: fixed` so it **scrolls along with you** and stays reachable on
-   a long story, not scroll away with the page), and settled on the right
-   answer: a JavaScript function (`positionLeftFloatColumn`) that measures
-   the *actual* on-screen top of the story card and bottom of the title
-   field every time a story page opens or the window resizes, and centres
-   the button block in that real, measured gap. This is the only approach
-   that genuinely holds up across very different screen sizes and aspect
-   ratios, since CSS alone has no way to know how much the header above it
-   will wrap on a given screen.
-7. **Heading simplified.** Dropped the "Memories:" prefix. In the chapter
-   repos, the custom title no longer repeats next to the heading (redundant
-   with the field directly below it). In the year repo, "– Age X" was
-   correctly *kept*, since it's genuinely different information, not a
-   repeat.
-
-### Other workstreams
+## Other workstreams
 A secondary use case exists alongside the main app: converting a friend's
 memoir from a Word document into My Life Wall's JSON backup format, then
 generating a Life Book PDF from it. This has been done for real (a full
 79-story, 11-chapter conversion for Bob Lee — see `mewall-genesisbob`
 above), verified through the app's own Import Backup mechanism, with the PDF
-generated server-side when browser print-to-PDF failed. (Note: PDF export is
-one of the two known issues flagged for next session — see holding-point
-note above.)
+generated server-side when browser print-to-PDF failed. (PDF export is one
+of the open known issues — see the status note above.)
 
 ## Working principles — how Dr Phil likes this project run
 
@@ -313,7 +256,7 @@ Key pieces:
   while mid-debounce on another) is committed synchronously first rather
   than lost.
 
-## Photo functions take an explicit target now
+## Photo functions take an explicit target
 
 `insertPhoto`, `setPhotoSize`, `removePhoto`, `ensureEditableEdges` all
 accept an optional `targetEditor` parameter, defaulting to the shared
@@ -326,7 +269,7 @@ simultaneously.
 selected, by document position) is only reset when focus moves to a
 *different* editor instance (`if (editor !== instance)` inside the `focus`
 handler in `createMemoryEditor`) — not on every focus event. This was a real
-bug once (see development history above): resetting on every focus broke
+bug once: resetting on every focus broke
 Small/Medium/Large after a single click, because a toolbar button's internal
 `.focus()` call was wiping the just-set selection. If photo-size bugs
 reappear, this is the first place to look.
@@ -363,7 +306,7 @@ reappear, this is the first place to look.
 - The right column's horizontal position still uses a CSS `calc()`
   anchored to the 900px card width.
 
-## Foreword, Afterword, and Notes are real editors now (added 2026-08-22)
+## Foreword, Afterword, and Notes are Tiptap editors
 
 Originally plain `<textarea>` fields with their own small floating mic
 icon each. Dr Phil asked for the full story-editor treatment instead:
@@ -416,7 +359,7 @@ page). Key pieces:
 
 ## Voice-to-text
 
-One mic now, not several: the shared floating right column's
+There is one mic: the shared floating right column's
 `recordAudioButton`/`stopRecordingButton` (title switches between "Record
 memory" and "Record and transcribe" depending on whether you're in story
 view or one of the three prose pages). `startRecording()` targets whichever
@@ -430,17 +373,17 @@ from before 2026-08-22, it's gone, not hidden elsewhere.
 
 ## Things that are dead/legacy but harmless
 
-- `.memory-content`, `.memory-card-title` CSS rules still exist but the
-  interactive story page no longer emits that markup (it's still used by
-  the Life Book PDF export's own HTML, which is a separate code path — see
-  `generateLifeBookHtml`-style functions).
+- `.memory-content`, `.memory-card-title` CSS rules in `App/style.css` are
+  unused: neither the story page nor the Life Book export emits them
+  (`createLifeBook()` builds its HTML with its own inline `<style>`).
 - `resetButton` is referenced in `app.js` but may not exist in every
   deployed `index.html` — guarded with an `if (resetButton)` check
   deliberately, don't remove the guard.
 
 ## Verification checklist to run before calling any change finished
 
-1. `node --check app.js` — syntax.
+1. `node --check App/app.js` — syntax (in genesis2/genesisbob the file is
+   at the repo root: `node --check app.js`).
 2. CSS brace balance (`{` count equals `}` count).
 3. Every `getElementById("...")` in `app.js` has a matching `id="..."` in
    `index.html` (aside from the known optional `resetButton`).
