@@ -27,6 +27,24 @@ feedback before deciding what's next.
   chapter heading lands in, and fills the numbers in. The Print button
   waits for it, with a 15-second safety net. If the book's `@page` size or
   margins change, update the matching numbers in that function.
+  The Contents also lists the Foreword and Afterword (when written), with
+  their page numbers.
+- Fixed 2026-12-08 (after printing Bob Lee's real 206-page book): the
+  Contents numbers ran up to two pages out. Two causes:
+  1. **Full-width photos were wider than the page.** Book photos have 12px
+     side margins, so a 100%-width photo plus margins overflowed by 24px and
+     Chrome silently shrank the whole book (~4%) when printing (192 pages
+     instead of 206), while the measuring copy stayed full size. Fix: the
+     book CSS caps `figure.memory-figure` at `max-width: calc(100% - 24px)`.
+     **Never let anything in the Life Book be wider than the page** — any
+     overflow triggers the same shrink and breaks the Contents numbers.
+  2. **Rounding down.** Tiny layout rounding errors add up over a long book
+     (Chapter 8 measured at page 136.9997 and was listed as 136). Headings
+     always start a page, so the page is now `Math.round(...)`, not
+     `Math.floor(...)`.
+  Verified by printing: Bob's book (all 21 chapters), a chapters test book
+  and a years test book (with and without full-width photos) all match the
+  printed PDF at 100%–200% display scaling.
 
 **Verified state of the three-repo family as of this date:**
 - `mewall-genesis` (this repo) and `mewall-genesis2` each received a large,
