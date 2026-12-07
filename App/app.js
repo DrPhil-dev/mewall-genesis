@@ -2085,6 +2085,111 @@ function importLife(event) {
   reader.readAsText(file);
 }
 
+// Runs INSIDE the Life Book window (injected as a script via toString), so
+// it must not use anything from this file. Chrome can't print "the page
+// this chapter starts on" by itself, so this lays a hidden copy of the book
+// out in A4-sized columns, using the same print rules and the same layout
+// engine Chrome uses when it prints, then reads which column (= page) each
+// chapter heading landed in. Adding the numbers can make a long contents
+// entry wrap, so it re-measures until the numbers settle.
+function fillContentsPageNumbers() {
+  const entries = Array.from(document.querySelectorAll(".toc-list li[data-target]"));
+  if (!entries.length) return;
+
+  // A4 (210 × 297mm) minus the @page margins (22mm sides, 25mm top/bottom).
+  const MM = 96 / 25.4;
+  const width = 166 * MM;
+  const height = 247 * MM;
+  const gap = 40;
+
+  const button = document.getElementById("printBookButton");
+  const status = document.getElementById("tocStatus");
+  if (button) button.disabled = true;
+  if (status) status.textContent = "Working out page numbers for the Contents page…";
+
+  const css = Array.from(document.querySelectorAll("style"))
+    .map(style => style.textContent)
+    .join("\n")
+    .replace(/@media\s+print/g, "@media all");
+
+  // Page breaks become column breaks; "avoid-page" only applies to pages,
+  // so headings get the plain "avoid" that columns honour too.
+  const measuringCss =
+    "html, body { margin: 0; padding: 0; background: #fff; }" +
+    "#book-pages { width: " + width + "px; height: " + height + "px;" +
+    " column-width: " + width + "px; column-gap: " + gap + "px; column-fill: auto; }" +
+    ".title-page { break-after: column; }" +
+    ".year-chapter, .foreword-chapter { break-before: column; }" +
+    "h2 { break-after: avoid; }";
+
+  const copy = document.body.cloneNode(true);
+  copy.querySelectorAll("script, .print-instructions").forEach(el => el.remove());
+
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:absolute; left:-30000px; top:0; border:0; visibility:hidden;" +
+    "width:" + Math.ceil(width) + "px; height:" + Math.ceil(height) + "px;";
+
+  let finished = false;
+  const finish = message => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(safetyNet);
+    frame.remove();
+    if (button) button.disabled = false;
+    if (status) status.textContent = message || "";
+  };
+
+  // Never leave the Print button switched off: if the measuring stalls,
+  // give up quietly after 15 seconds and let the book print anyway.
+  const safetyNet = setTimeout(() => {
+    finish("Page numbers couldn't be worked out for the Contents page; the book will still print.");
+  }, 15000);
+
+  frame.onload = async () => {
+    try {
+      // The frame's load event already waits for its photos; only the
+      // fonts are worth a (short, capped) extra wait.
+      const doc = frame.contentDocument;
+      if (doc.fonts) await Promise.race([doc.fonts.ready, new Promise(done => setTimeout(done, 2000))]);
+
+      const measure = () => {
+        const origin = doc.getElementById("book-pages").getBoundingClientRect().left;
+        const pages = {};
+        entries.forEach(li => {
+          const heading = doc.getElementById(li.dataset.target);
+          pages[li.dataset.target] = heading
+            ? Math.floor((heading.getBoundingClientRect().left - origin + 1) / (width + gap)) + 1
+            : "";
+        });
+        return pages;
+      };
+      const write = (target, pages) => {
+        target.querySelectorAll(".toc-list li[data-target]").forEach(li => {
+          li.querySelector(".toc-page").textContent = pages[li.dataset.target];
+        });
+      };
+
+      let pages = measure();
+      for (let pass = 0; pass < 4; pass++) {
+        write(doc, pages);
+        const again = measure();
+        if (JSON.stringify(again) === JSON.stringify(pages)) break;
+        pages = again;
+      }
+      if (finished) return;
+      write(document, pages);
+      finish();
+    } catch (error) {
+      finish("Page numbers couldn't be worked out for the Contents page; the book will still print.");
+    }
+  };
+
+  frame.srcdoc = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>" + css + measuringCss +
+    "</style></head><body><div id=\"book-pages\">" + copy.innerHTML + "</div></body></html>";
+  document.body.appendChild(frame);
+}
+
 function createLifeBook() {
   const birthYear = settings.birthYear;
   const years = Object.keys(memories).sort((a, b) => Number(a) - Number(b));
@@ -2198,6 +2303,20 @@ function createLifeBook() {
           color: #6d6254;
         }
 
+        /* Contents entries: the title on the left, its page number on the
+           right (filled in by the page-number script below). */
+        .toc-list li {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 12px;
+        }
+
+        .toc-page {
+          white-space: nowrap;
+          font-variant-numeric: tabular-nums;
+        }
+
         .print-instructions {
           text-align: center;
           margin-bottom: 24px;
@@ -2280,8 +2399,9 @@ function createLifeBook() {
     </head>
     <body>
       <div class="print-instructions">
-        <button onclick="window.print()">Print or Save as PDF</button>
-        <p>Page numbers are added automatically. Leave "Headers and footers" unticked in the print dialog's "More settings", or the date and title will be stamped on every page.</p>
+        <button id="printBookButton" onclick="window.print()">Print or Save as PDF</button>
+        <p id="tocStatus"></p>
+        <p>Page numbers are added automatically. In the print dialog's "More settings", leave "Headers and footers" unticked and "Margins" on Default, so the pages match the numbers on the Contents page.</p>
       </div>
 
       <section class="title-page">
@@ -2305,7 +2425,7 @@ function createLifeBook() {
 
   if (writtenYears.length > 0) {
     const contentsItems = writtenYears
-      .map(year => `<li>${yearHeading(year)}</li>`)
+      .map(year => `<li data-target="chapter-${year}"><span>${yearHeading(year)}</span><span class="toc-page"></span></li>`)
       .join("\n");
 
     bookHtml += `
@@ -2334,7 +2454,7 @@ function createLifeBook() {
 
     bookHtml += `
       <section class="year-chapter">
-        <h2>${yearHeading(year)}</h2>
+        <h2 id="chapter-${year}">${yearHeading(year)}</h2>
     `;
 
     yearMemories.forEach((memory) => {
@@ -2361,6 +2481,7 @@ function createLifeBook() {
   }
 
   bookHtml += `
+      <script>(${fillContentsPageNumbers.toString()})();<\/script>
     </body>
     </html>
   `;

@@ -18,8 +18,15 @@ feedback before deciding what's next.
   tall photos, near-empty pages before photos, stranded single lines, a
   page number on the cover, the misleading "Headers and footers" tip, and
   heading-only pages for empty years/chapters.
-- Open (flagged 2026-08-22, not yet investigated): potential issues with
-  page numbers appearing within edit mode.
+- Resolved 2026-12-08: "page numbers within edit mode" (flagged
+  2026-08-22). The writing screen never showed page numbers; Dr Phil chose
+  instead to put page numbers on the Life Book's Contents page.
+  `fillContentsPageNumbers()` in `app.js` is injected into the book
+  window. It lays out a hidden copy of the book in A4-sized CSS columns
+  (same print rules, same Chrome layout engine), reads which column each
+  chapter heading lands in, and fills the numbers in. The Print button
+  waits for it, with a 15-second safety net. If the book's `@page` size or
+  margins change, update the matching numbers in that function.
 
 **Verified state of the three-repo family as of this date:**
 - `mewall-genesis` (this repo) and `mewall-genesis2` each received a large,
