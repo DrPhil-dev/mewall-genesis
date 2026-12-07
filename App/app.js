@@ -2281,7 +2281,10 @@ function createLifeBook() {
           display: inline-block;
           vertical-align: top;
           margin: 12px;
-          max-width: 100%;
+          /* Leave room for the 12px side margins: anything wider than the page
+             makes Chrome shrink the whole book when printing, which puts the
+             Contents page numbers out. */
+          max-width: calc(100% - 24px);
           break-inside: avoid;
           page-break-inside: avoid;
         }
