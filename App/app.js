@@ -2110,6 +2110,10 @@ function createLifeBook() {
         p {
           margin: 0 0 1em 0;
           text-align: justify;
+          /* Never leave one or two stranded lines at the top or bottom of
+             a printed page. */
+          orphans: 3;
+          widows: 3;
         }
 
         .title-page {
@@ -2146,24 +2150,35 @@ function createLifeBook() {
           border: 1px solid #d8cbb8;
           border-radius: 18px;
           background: #fffaf0;
-          page-break-inside: avoid;
-          break-inside: avoid-page;
+          /* Each photo counts as a "line" to the printer; without this, a
+             run of photos is treated like the last lines of a paragraph and
+             pushed to the next page together, leaving a near-empty page.
+             Paragraphs set their own stricter rule above. */
+          orphans: 1;
+          widows: 1;
         }
 
+        /* Photos keep their true shape. The height cap stops a tall photo
+           running off the page; object-fit keeps it in proportion inside
+           that cap instead of squashing it. */
         .memory img {
           max-width: 100%;
           max-height: 200mm;
           height: auto;
+          object-fit: contain;
           display: block;
           margin: 22px auto;
           border-radius: 14px;
         }
 
+        /* A photo and its caption always stay together on one page. */
         figure.memory-figure {
           display: inline-block;
           vertical-align: top;
           margin: 12px;
           max-width: 100%;
+          break-inside: avoid;
+          page-break-inside: avoid;
         }
 
         figure.memory-figure img {
@@ -2199,6 +2214,13 @@ function createLifeBook() {
           margin: 25mm 22mm;
           @bottom-center {
             content: counter(page);
+          }
+        }
+
+        /* No page number on the cover, like a real book. */
+        @page :first {
+          @bottom-center {
+            content: none;
           }
         }
 
@@ -2259,7 +2281,7 @@ function createLifeBook() {
     <body>
       <div class="print-instructions">
         <button onclick="window.print()">Print or Save as PDF</button>
-        <p>For page numbers, tick "Headers and footers" in the print dialog's "More settings".</p>
+        <p>Page numbers are added automatically. Leave "Headers and footers" unticked in the print dialog's "More settings", or the date and title will be stamped on every page.</p>
       </div>
 
       <section class="title-page">
@@ -2272,12 +2294,18 @@ function createLifeBook() {
   // A live table of contents — every year that actually has something
   // recorded, in order, same as the Contents brick on the wall shows.
   const writtenYears = years.filter(year => (memories[year] || []).length > 0);
+
+  // "1960 — Age 10", plus the year's own name if one has been given
+  // ("1960 — Age 10: Starting School"), the same in contents and chapters.
+  const yearHeading = year => {
+    const age = Number(year) - birthYear;
+    const title = getYearTitle(year);
+    return `${year} — Age ${age}${title ? `: ${escapeHtml(title)}` : ""}`;
+  };
+
   if (writtenYears.length > 0) {
     const contentsItems = writtenYears
-      .map(year => {
-        const age = Number(year) - birthYear;
-        return `<li>${year} — Age ${age}</li>`;
-      })
+      .map(year => `<li>${yearHeading(year)}</li>`)
       .join("\n");
 
     bookHtml += `
@@ -2299,13 +2327,14 @@ function createLifeBook() {
   `;
   }
 
-  years.forEach((year) => {
-    const age = Number(year) - birthYear;
-    const yearMemories = memories[year] || [];
+  // Only years with something written get a chapter — an empty year would
+  // print as a page with nothing but a heading on it.
+  writtenYears.forEach((year) => {
+    const yearMemories = memories[year];
 
     bookHtml += `
       <section class="year-chapter">
-        <h2>${year} - Age ${age}</h2>
+        <h2>${yearHeading(year)}</h2>
     `;
 
     yearMemories.forEach((memory) => {
