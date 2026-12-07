@@ -13,9 +13,13 @@ feature work. Forward roadmap is intentionally undefined for now — work so
 far has been reactive (test, screenshot, fix), and the plan is to gather real
 feedback before deciding what's next.
 
-**Open known issues (flagged 2026-08-22, not yet investigated):**
-- Potential issues with the PDF (Life Book) printer/export path.
-- Potential issues with page numbers appearing within edit mode.
+**Known issues:**
+- Fixed 2026-12-07 (commit `37b418e`): Life Book PDF export — squashed
+  tall photos, near-empty pages before photos, stranded single lines, a
+  page number on the cover, the misleading "Headers and footers" tip, and
+  heading-only pages for empty years/chapters.
+- Open (flagged 2026-08-22, not yet investigated): potential issues with
+  page numbers appearing within edit mode.
 
 **Verified state of the three-repo family as of this date:**
 - `mewall-genesis` (this repo) and `mewall-genesis2` each received a large,
@@ -145,8 +149,7 @@ memoir from a Word document into My Life Wall's JSON backup format, then
 generating a Life Book PDF from it. This has been done for real (a full
 79-story, 11-chapter conversion for Bob Lee — see `mewall-genesisbob`
 above), verified through the app's own Import Backup mechanism, with the PDF
-generated server-side when browser print-to-PDF failed. (PDF export is one
-of the open known issues — see the status note above.)
+generated server-side when browser print-to-PDF failed. (Browser print-to-PDF was fixed on 2026-12-07 — see the status note above.)
 
 ## Working principles — how Dr Phil likes this project run
 
