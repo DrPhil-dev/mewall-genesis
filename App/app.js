@@ -2423,10 +2423,19 @@ function createLifeBook() {
     return `${year} — Age ${age}${title ? `: ${escapeHtml(title)}` : ""}`;
   };
 
+  // The Foreword and Afterword get their own Contents lines too, before and
+  // after the years, each with its page number.
+  const hasForeword = Boolean(settings.foreword && settings.foreword.trim());
+  const hasAfterword = Boolean(settings.afterword && settings.afterword.trim());
+  const contentsEntry = (target, label) =>
+    `<li data-target="${target}"><span>${label}</span><span class="toc-page"></span></li>`;
+
   if (writtenYears.length > 0) {
-    const contentsItems = writtenYears
-      .map(year => `<li data-target="chapter-${year}"><span>${yearHeading(year)}</span><span class="toc-page"></span></li>`)
-      .join("\n");
+    const contentsItems = [
+      ...(hasForeword ? [contentsEntry("foreword", "Foreword")] : []),
+      ...writtenYears.map(year => contentsEntry(`chapter-${year}`, yearHeading(year))),
+      ...(hasAfterword ? [contentsEntry("afterword", "Afterword")] : [])
+    ].join("\n");
 
     bookHtml += `
       <section class="foreword-chapter">
@@ -2441,7 +2450,7 @@ function createLifeBook() {
   if (settings.foreword && settings.foreword.trim()) {
     bookHtml += `
       <section class="foreword-chapter">
-        <h2>Foreword</h2>
+        <h2 id="foreword">Foreword</h2>
         ${cleanMemoryHtml(toRichHtml(settings.foreword))}
       </section>
   `;
@@ -2474,7 +2483,7 @@ function createLifeBook() {
   if (settings.afterword && settings.afterword.trim()) {
     bookHtml += `
       <section class="foreword-chapter">
-        <h2>Afterword</h2>
+        <h2 id="afterword">Afterword</h2>
         ${cleanMemoryHtml(toRichHtml(settings.afterword))}
       </section>
   `;
