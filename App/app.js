@@ -2159,7 +2159,9 @@ function fillContentsPageNumbers() {
         entries.forEach(li => {
           const heading = doc.getElementById(li.dataset.target);
           pages[li.dataset.target] = heading
-            ? Math.floor((heading.getBoundingClientRect().left - origin + 1) / (width + gap)) + 1
+            // Headings always start a page, so round to the nearest one: tiny
+            // rounding errors add up over a long book (page 137 can measure 136.9997).
+            ? Math.round((heading.getBoundingClientRect().left - origin) / (width + gap)) + 1
             : "";
         });
         return pages;
