@@ -2132,7 +2132,7 @@ function fillContentsPageNumbers() {
     " column-width: " + width + "px; column-gap: " + gap + "px; column-fill: auto; }" +
     ".title-page { break-after: column; }" +
     ".year-chapter, .foreword-chapter { break-before: column; }" +
-    "h2 { break-after: avoid; }";
+    "h2, .memory-title { break-after: avoid; }";
 
   const copy = document.body.cloneNode(true);
   copy.querySelectorAll("script, .print-instructions").forEach(el => el.remove());
@@ -2249,6 +2249,20 @@ function createLifeBook() {
         h1 {
           font-size: 48px;
           font-weight: 500;
+        }
+
+        /* Each story's own title. Kept with the story's first lines, so a
+           title never sits alone at the bottom of a page, and never split
+           across two pages when a long title wraps. */
+        .memory-title {
+          font-size: 20px;
+          font-weight: bold;
+          line-height: 1.3;
+          margin: 0 0 12px 0;
+          break-after: avoid-page;
+          page-break-after: avoid;
+          break-inside: avoid;
+          page-break-inside: avoid;
         }
 
         h2 {
@@ -2485,8 +2499,11 @@ function createLifeBook() {
 
     yearMemories.forEach((memory) => {
       const content = memory.html || `<p>${escapeHtml(memory.text || "")}</p>`;
+      // The story's own title, when it has one, heads the story.
+      const storyTitle = memory.title && memory.title.trim() ? memory.title.trim() : "";
       bookHtml += `
         <article class="memory">
+          ${storyTitle ? `<h3 class="memory-title">${escapeHtml(storyTitle)}</h3>` : ""}
           ${cleanMemoryHtml(content)}
         </article>
       `;
