@@ -50,6 +50,16 @@ feedback before deciding what's next.
   over a bundled dictionary such as Typo.js, which would add ~0.5–1 MB and
   need its own underline handling. See "Spell checking" in the code
   architecture below.
+- Fixed 2026-12-10: story titles were missing from the Life Book. Each memory's own title (`memory.title`) was
+  saved but never printed. `createLifeBook()` now prints it as an
+  `<h3 class="memory-title">` above the story (bold, 20px). The book CSS
+  keeps a title with the story's first lines and never splits a wrapped
+  title across pages (`break-after: avoid-page`, `break-inside: avoid`).
+  `fillContentsPageNumbers()` measures titles too (`h2, .memory-title {
+  break-after: avoid; }`), so the Contents numbers stay right. Untitled
+  stories print as before. The Contents page still lists chapters only.
+  Verified by printing Bob's 217-page book and a years test book: all 22
+  Contents numbers match, all 108 titles print whole, none stranded.
 
 **Verified state of the three-repo family as of this date:**
 - `mewall-genesis` (this repo) and `mewall-genesis2` each received a large,
