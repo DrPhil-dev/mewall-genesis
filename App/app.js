@@ -510,6 +510,11 @@ function createMemoryEditor(container) {
     ],
     content: "",
     editorProps: {
+      // Spell checking: browsers already check editable text by default, but
+      // say so explicitly and name Australian English, so the browser's
+      // checker underlines "color" rather than "colour".
+      attributes: { spellcheck: "true", lang: "en-AU" },
+
       // Belt-and-braces #2: contenteditable has its own built-in "drag the
       // current selection" behaviour, which is separate from any individual
       // element's draggable attribute — that's almost certainly what was
@@ -613,7 +618,11 @@ function createProseEditor(container) {
         }
       })
     ],
-    content: ""
+    content: "",
+    editorProps: {
+      // Spell checking in Australian English, as for memory cards above.
+      attributes: { spellcheck: "true", lang: "en-AU" }
+    }
   });
 
   wireEditorFocusTracking(instance);
