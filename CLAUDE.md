@@ -217,8 +217,20 @@ generated server-side when browser print-to-PDF failed. (Browser print-to-PDF wa
   authorization for the push action itself; it does not extend to unrelated
   future changes, which still need their own approval in chat first.
   GitHub Desktop remains available for Dr Phil's own manual use any time.
-- **Cloudflare Pages** for deployment (`mewall.pages.dev`), used
-  infrequently enough that step-by-step interface guidance usually helps.
+- **Cloudflare Pages** for deployment. **Pushing to `main` on GitHub
+  deploys automatically**: each site is connected to its repo and
+  rebuilds shortly after each push, with no separate Cloudflare step, no
+  `wrangler` and no config files in the repo. So a push is a live
+  release. Confirmed 2026-12-10 by checking that each live `app.js`
+  matched the just-pushed code exactly:
+  - `mewall-genesis` → **mewall.pages.dev**
+  - `mewall-genesis2` → **mewall-genesis2.pages.dev**
+  - `mewall-genesisbob` → **mewall-genesisbob.pages.dev**
+
+  To confirm a deploy, fetch the live `app.js` and compare it with the
+  repo's copy. If a browser still shows the old version, a hard refresh
+  (Ctrl+F5) fixes it. Step-by-step dashboard guidance is still helpful
+  for anything beyond a normal push (settings, domains, rollbacks).
 - **Claude Code (desktop app, Local sessions)** now set up against these
   repo folders directly — no more uploading/downloading files by hand.
 - **Tiptap** is the rich-text editor library the whole memory-writing
