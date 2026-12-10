@@ -45,6 +45,11 @@ feedback before deciding what's next.
   Verified by printing: Bob's book (all 21 chapters), a chapters test book
   and a years test book (with and without full-width photos) all match the
   printed PDF at 100%–200% display scaling.
+- Added 2026-12-10: spell checking in Australian English, using the
+  browser's own built-in checker (no extra library). Dr Phil chose this
+  over a bundled dictionary such as Typo.js, which would add ~0.5–1 MB and
+  need its own underline handling. See "Spell checking" in the code
+  architecture below.
 
 **Verified state of the three-repo family as of this date:**
 - `mewall-genesis` (this repo) and `mewall-genesis2` each received a large,
@@ -398,6 +403,20 @@ text field in the app is a Tiptap instance now. The old
 `insertTranscript` were removed as dead code once Foreword/Afterword/Notes
 stopped being textareas (see above) — if you're looking for that pattern
 from before 2026-08-22, it's gone, not hidden elsewhere.
+
+## Spell checking
+
+Uses the browser's built-in checker; there is no spell-check library.
+Every Tiptap editor (`createMemoryEditor` and `createProseEditor`) sets
+`editorProps.attributes: { spellcheck: "true", lang: "en-AU" }`, and
+`index.html` has `<html lang="en-AU">` so the plain text fields
+(name, book cover title/subtitle, year/chapter title) follow too. The
+page only *asks* for Australian English: whether checking happens and
+which dictionary is used is set in the person's browser (Chrome/Edge →
+Settings → Languages, with English (Australia) added). If someone reports
+no red underlines, or Australian spellings like "colour" being flagged, that's
+the first thing to check. Don't add `spellcheck="false"` anywhere in
+the writing areas.
 
 ## Things that are dead/legacy but harmless
 
