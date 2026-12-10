@@ -510,9 +510,12 @@ function createMemoryEditor(container) {
     ],
     content: "",
     editorProps: {
-      // Spell checking: browsers already check editable text by default, but
-      // say so explicitly and name Australian English, so the browser's
-      // checker underlines "color" rather than "colour".
+      // Spell checking: browsers already check editable text by default;
+      // this says so explicitly and marks the text as Australian English.
+      // The lang value is only a hint: Chrome and Edge check against
+      // whichever dictionaries are switched on in the browser's own
+      // Languages settings, so "colour" gets flagged unless English
+      // (Australia) is enabled there.
       attributes: { spellcheck: "true", lang: "en-AU" },
 
       // Belt-and-braces #2: contenteditable has its own built-in "drag the
